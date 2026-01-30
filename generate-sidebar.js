@@ -39,20 +39,6 @@ function buildHierarchy(files) {
 	return tree;
 }
 
-function formatLink(path) {
-	// GitHub Wiki page links should be page names (no .md extension, no ./ prefix)
-	return `${path}`;
-}
-
-function formatSummary(displayName, link, hasPage, hasChildren) {
-	if (!hasPage) return displayName;
-
-	// For nodes with children, keep it a normal link (blue/purple) but optionally remove underline.
-	// GitHub Wiki often strips <style>, so use inline styles only.
-	const styleAttr = hasChildren ? ' style="text-decoration: none;"' : '';
-	return `<a href="${link}"${styleAttr}>${displayName}</a>`;
-}
-
 function generateMarkdown(tree, indent = 0, orderList = []) {
 	const lines = [];
 	const indentStr = '  '.repeat(indent);
@@ -78,32 +64,49 @@ function generateMarkdown(tree, indent = 0, orderList = []) {
 	for (let index = 0; index < items.length; index++) {
 		const [path, node] = items[index];
 
-		// Separator between first-level sections
-		if (indent === 1 && index > 0) {
-			lines.push(`${indentStr}<li style="list-style: none;"><hr></li>`);
+		// Separator between top-level sections (Admin Guide | Connectors | ...)
+		if (indent === 0 && index > 0) {
+			lines.push('<hr>');
 		}
 
 		const displayName = node.name.replace(/-/g, ' ');
 		const hasChildren = Object.keys(node.children).length > 0;
-		const link = formatLink(path);
-		const summary = formatSummary(displayName, link, node.hasPage, hasChildren);
+		const summary = node.hasPage ? displayName : `<a href="${path}">${displayName}</a>`;
 
 		if (hasChildren) {
-			// Has children - render as a list item containing a collapsible section
-			// Hide the bullet dot for collapsible items
-			lines.push(`${indentStr}<li style="list-style: none;"><details>`);
-			lines.push(`${indentStr}  <summary>${summary}</summary>`);
-			lines.push(`${indentStr}  <ul>`);
+			if (indent === 0) {
+				// Top-level groups: no <li> wrapper at all
+				lines.push(`${indentStr}<details open>`);
+				lines.push(`${indentStr}<summary>${summary}</summary>`);
+				lines.push(`${indentStr}<ul>`);
 
-			// Recursively add children
-			const childLines = generateMarkdown(node.children, indent + 2, orderList);
-			lines.push(...childLines);
+				const childLines = generateMarkdown(node.children, indent + 1, orderList);
+				lines.push(...childLines);
 
-			lines.push(`${indentStr}  </ul>`);
-			lines.push(`${indentStr}</details></li>`);
+				lines.push(`${indentStr}</ul>`);
+				lines.push(`${indentStr}</details>`);
+				lines.push('');
+			} else {
+				// Nested groups: keep inside a list, but hide the bullet dot for the group wrapper
+				lines.push(`${indentStr}<li><details>`);
+				lines.push(`${indentStr}  <summary>${summary}</summary>`);
+				lines.push(`${indentStr}  <ul>`);
+
+				const childLines = generateMarkdown(node.children, indent + 2, orderList);
+				lines.push(...childLines);
+
+				lines.push(`${indentStr}  </ul>`);
+				lines.push(`${indentStr}</details></li>`);
+			}
 		} else {
-			// Leaf node - regular list item link
-			lines.push(`${indentStr}<li><a href="${link}">${displayName}</a></li>`);
+			if (indent === 0) {
+				// Top-level leaf: no <li>
+				lines.push(`${indentStr}<a href="${path}">${displayName}</a>`);
+				lines.push('');
+			} else {
+				// Leaf node - regular list
+				lines.push(`${indentStr}<li><a href="${path}">${displayName}</a></li>`);
+			}
 		}
 	}
 
@@ -136,11 +139,9 @@ function generateSidebar(wikiDir) {
 	// Start building sidebar
 	const lines = [];
 
-	// Generate hierarchical content (HTML list so <details> is also a list item)
-	lines.push('<ul>');
-	const contentLines = generateMarkdown(tree, 1, orderList);
+	// Generate hierarchical content (top-level has no <ul>/<li>)
+	const contentLines = generateMarkdown(tree, 0, orderList);
 	lines.push(...contentLines);
-	lines.push('</ul>');
 
 	return lines.join('\n');
 }
