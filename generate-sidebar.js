@@ -85,7 +85,6 @@ function generateMarkdown(tree, indent = 0, orderList = []) {
 
 				lines.push(`${indentStr}</ul>`);
 				lines.push(`${indentStr}</details>`);
-				lines.push('');
 			} else {
 				// Nested groups: keep inside a list, but hide the bullet dot for the group wrapper
 				lines.push(`${indentStr}<li><details>`);
@@ -102,7 +101,6 @@ function generateMarkdown(tree, indent = 0, orderList = []) {
 			if (indent === 0) {
 				// Top-level leaf: no <li>
 				lines.push(`${indentStr}<a href="${path}">${displayName}</a>`);
-				lines.push('');
 			} else {
 				// Leaf node - regular list
 				lines.push(`${indentStr}<li><a href="${path}">${displayName}</a></li>`);
