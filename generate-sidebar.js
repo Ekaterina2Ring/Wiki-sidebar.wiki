@@ -147,8 +147,6 @@ function generateSidebar(wikiDir) {
 function main() {
 	const wikiDir = process.argv[2] || __dirname;
 
-	console.log(`Scanning wiki directory: ${wikiDir}`);
-
 	// Generate sidebar
 	const sidebarContent = generateSidebar(wikiDir);
 
@@ -159,14 +157,10 @@ function main() {
 	if (fs.existsSync(sidebarFile)) {
 		const backupFile = path.join(wikiDir, '_Sidebar.md.backup');
 		fs.copyFileSync(sidebarFile, backupFile);
-		console.log(`Backed up existing sidebar to ${backupFile}`);
 	}
 
 	// Write new sidebar
 	fs.writeFileSync(sidebarFile, sidebarContent, 'utf-8');
-
-	console.log(`Generated sidebar: ${sidebarFile}`);
-	console.log(`Total lines: ${sidebarContent.split('\n').length}`);
 }
 
 if (require.main === module) {
