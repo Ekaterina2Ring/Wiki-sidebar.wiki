@@ -6,7 +6,6 @@
   <li><a href="Admin-Guide_Testovaci-databaze-a-nastaveni-ODBC-driveru">Testovaci databaze a nastaveni ODBC driveru</a></li>
 </ul>
 </details>
-
 <hr>
 <details open>
 <summary><a href="Connectors">Connectors</a></summary>
