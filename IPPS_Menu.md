@@ -1,0 +1,18 @@
+  * IPPS
+    * [Builds Release PO Build](./IPPS_Builds-Release-PO-Build)
+      * [Build Testing](./IPPS_Builds-Release-PO-Build_Build-Testing)
+      * [Set Background IPPS Settings](./IPPS_Builds-Release-PO-Build_Set-Background-IPPS-Settings)
+    * [Development Environment](./IPPS_Development-Environment)
+    * [Gadgets Search Directory svc](./IPPS_Gadgets-Search-Directory-svc)
+    * [HTTPS on IPPS](./IPPS_HTTPS-on-IPPS)
+      * [Services GUIDs](./IPPS_HTTPS-on-IPPS_Services-GUIDs)
+    * [Installation](./IPPS_Installation)
+    * [Known issues](./IPPS_Known-issues)
+    * [Monitoring API](./IPPS_Monitoring-API)
+    * [Phone Background](./IPPS_Phone-Background)
+    * [SDCategories Configurations](./IPPS_SDCategories-Configurations)
+    * [Tapi Reporting](./IPPS_Tapi-Reporting)
+      * [Different server than DW](./IPPS_Tapi-Reporting_Different-server-than-DW)
+    * [Text Messaging](./IPPS_Text-Messaging)
+    * [Visual Studio Extensions Components](./IPPS_Visual-Studio-Extensions-Components)
+

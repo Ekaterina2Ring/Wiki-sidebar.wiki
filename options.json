@@ -1,0 +1,30 @@
+{
+  "menu": {
+    "item": "{{#levelRepeat}}  {{/levelRepeat}}* [{{{title}}}]({{{link}}})\n",
+    "category": "{{#levelRepeat}}  {{/levelRepeat}}* {{#link}}[{{{title}}}]({{{link}}}){{/link}}{{^link}}{{{title}}}{{/link}}\n{{{subitems}}}",
+    "category-1": "{{{subitems}}}\n"
+  },
+  "rules": {
+    "exclude": [],
+    "order": [
+      "Home.md",
+      "Useful-tools-(for-support).md",
+      "Versions-&-Security.md",
+      "DW.md",
+      "Connectors_AmazonConnect.md",
+      "Admin-Guide.md",
+      "Dev-Guide.md",
+      "DW-Connectors-(NEW).md",
+      "Licenser.md",
+      "Power-Tool.md",
+      "IPPS.md",
+      "Samostudium.md",
+      "Zero-Current-Docs.md"
+    ]
+  },
+  "separator": "_",
+  "linkTemplate": "./%s",
+  "menuFile": "_Sidebar.md",
+  "multilang": false,
+  "menuOnly": true
+}
