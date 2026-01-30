@@ -39,6 +39,26 @@ function buildHierarchy(files) {
 	return tree;
 }
 
+<<<<<<< HEAD
+=======
+function sortTreeItems(tree, orderList) {
+	return Object.entries(tree).sort((a, b) => {
+		const aKey = a[0];
+		const bKey = b[0];
+
+		if (orderList.length > 0) {
+			const aIndex = orderList.indexOf(aKey);
+			const bIndex = orderList.indexOf(bKey);
+			if (aIndex !== -1 && bIndex !== -1) return aIndex - bIndex;
+			if (aIndex !== -1) return -1;
+			if (bIndex !== -1) return 1;
+		}
+
+		return aKey.localeCompare(bKey);
+	});
+}
+
+>>>>>>> 555d46c (deleted footer & backup)
 function generateMarkdown(tree, indent = 0, orderList = []) {
 	const lines = [];
 	const indentStr = '  '.repeat(indent);
@@ -152,12 +172,6 @@ function main() {
 
 	// Write to _Sidebar.md
 	const sidebarFile = path.join(wikiDir, '_Sidebar.md');
-
-	// Backup existing sidebar
-	if (fs.existsSync(sidebarFile)) {
-		const backupFile = path.join(wikiDir, '_Sidebar.md.backup');
-		fs.copyFileSync(sidebarFile, backupFile);
-	}
 
 	// Write new sidebar
 	fs.writeFileSync(sidebarFile, sidebarContent, 'utf-8');
