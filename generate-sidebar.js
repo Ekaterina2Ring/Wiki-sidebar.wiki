@@ -45,20 +45,20 @@ function generateMarkdown(tree, indent = 0, orderList = []) {
 
 	// Sort items: use orderList if provided, otherwise prioritize items with children
 	const items = Object.entries(tree).sort((a, b) => {
-		const aIndex = orderList.indexOf(a[0]);
-		const bIndex = orderList.indexOf(b[0]);
+		const aKey = a[0];
+		const bKey = b[0];
 
-		// If both are in orderList, use the order from the list
-		if (aIndex !== -1 && bIndex !== -1) return aIndex - bIndex;
-		// If only one is in orderList, prioritize it
-		if (aIndex !== -1) return -1;
-		if (bIndex !== -1) return 1;
+		// If .order exists, use it to order matching entries first.
+		if (orderList.length > 0) {
+			const aIndex = orderList.indexOf(aKey);
+			const bIndex = orderList.indexOf(bKey);
+			if (aIndex !== -1 && bIndex !== -1) return aIndex - bIndex;
+			if (aIndex !== -1) return -1;
+			if (bIndex !== -1) return 1;
+		}
 
-		// Otherwise, use default sorting: prioritize items with children
-		const aHasChildren = Object.keys(a[1].children).length > 0;
-		const bHasChildren = Object.keys(b[1].children).length > 0;
-		if (aHasChildren !== bHasChildren) return bHasChildren - aHasChildren;
-		return a[0].localeCompare(b[0]);
+		// Otherwise, sort purely alphabetically.
+		return aKey.localeCompare(bKey);
 	});
 
 	for (let index = 0; index < items.length; index++) {
