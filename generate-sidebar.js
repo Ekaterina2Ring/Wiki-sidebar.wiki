@@ -9,34 +9,48 @@ const path = require('path');
 
 function buildHierarchy(files) {
 	const tree = {};
+	const pageNames = new Set(
+		files
+			.filter(f => f.endsWith('.md'))
+			.map(f => f.slice(0, -3))
+			.filter(name => name !== '_Sidebar' && name !== 'Home')
+	);
 
-	files.forEach(file => {
-		if (file.endsWith('.md') && file !== '_Sidebar.md' && file !== 'Home.md') {
-			const name = file.slice(0, -3); // Remove .md
-			const parts = name.split('_');
+	for (const name of pageNames) {
+		const parts = name.split('_');
+		let current = tree;
 
-			let current = tree;
-			for (let i = 0; i < parts.length; i++) {
-				const fullPath = parts.slice(0, i + 1).join('_');
-				if (!current[fullPath]) {
-					current[fullPath] = {
-						name: parts[i],
-						fullPath: fullPath,
-						children: {},
-						hasPage: false
-					};
-				}
-				current[fullPath].hasPage = true;
-				current = current[fullPath].children;
+		for (let i = 0; i < parts.length; i++) {
+			const fullPath = parts.slice(0, i + 1).join('_');
+			if (!current[fullPath]) {
+				current[fullPath] = {
+					name: parts[i],
+					fullPath: fullPath,
+					children: {},
+					hasPage: false
+				};
 			}
+
+			current[fullPath].hasPage = pageNames.has(fullPath);
+			current = current[fullPath].children;
 		}
-	});
+	}
 
 	return tree;
 }
 
 function formatLink(path) {
-	return `./${path}`;
+	// GitHub Wiki page links should be page names (no .md extension, no ./ prefix)
+	return `${path}`;
+}
+
+function formatSummary(displayName, link, hasPage, hasChildren) {
+	if (!hasPage) return displayName;
+
+	// For nodes with children, make the link look like plain text.
+	// The visited color (green) is controlled by CSS in the generated sidebar.
+	const classAttr = hasChildren ? ' class="sidebar-summary-link"' : '';
+	return `<a href="${link}"${classAttr}>${displayName}</a>`;
 }
 
 function generateMarkdown(tree, indent = 0, orderList = []) {
@@ -64,22 +78,24 @@ function generateMarkdown(tree, indent = 0, orderList = []) {
 	for (const [path, node] of items) {
 		const displayName = node.name.replace(/-/g, ' ');
 		const hasChildren = Object.keys(node.children).length > 0;
+		const link = formatLink(path);
+		const summary = formatSummary(displayName, link, node.hasPage, hasChildren);
 
 		if (hasChildren) {
-			// Has children - make it collapsible
-			lines.push(`${indentStr}<details>`);
-			lines.push(`${indentStr}<summary><a href="${formatLink(path)}">${displayName}</a></summary>`);
-			lines.push('');
+			// Has children - render as a list item containing a collapsible section
+			lines.push(`${indentStr}<li><details open>`);
+			lines.push(`${indentStr}  <summary>${summary}</summary>`);
+			lines.push(`${indentStr}  <ul>`);
 
 			// Recursively add children
-			const childLines = generateMarkdown(node.children, indent + 1, orderList);
+			const childLines = generateMarkdown(node.children, indent + 2, orderList);
 			lines.push(...childLines);
 
-			lines.push(`${indentStr}</details>`);
-			lines.push('');
+			lines.push(`${indentStr}  </ul>`);
+			lines.push(`${indentStr}</details></li>`);
 		} else {
-			// Leaf node - regular link
-			lines.push(`${indentStr}* [${displayName}](${formatLink(path)})`);
+			// Leaf node - regular list item link
+			lines.push(`${indentStr}<li><a href="${link}">${displayName}</a></li>`);
 		}
 	}
 
@@ -112,9 +128,17 @@ function generateSidebar(wikiDir) {
 	// Start building sidebar
 	const lines = [];
 
-	// Generate hierarchical content
-	const contentLines = generateMarkdown(tree, 0, orderList);
+	// Sidebar styling (GitHub sanitization may remove <style>; if it does, links still work.)
+	lines.push('<style>');
+	lines.push('  a.sidebar-summary-link { color: inherit; text-decoration: none; }');
+	lines.push('  a.sidebar-summary-link:visited { color: #1a7f37 !important; }');
+	lines.push('</style>');
+
+	// Generate hierarchical content (HTML list so <details> is also a list item)
+	lines.push('<ul>');
+	const contentLines = generateMarkdown(tree, 1, orderList);
 	lines.push(...contentLines);
+	lines.push('</ul>');
 
 	// Add footer
 	lines.push('');
