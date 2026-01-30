@@ -7,13 +7,16 @@
 const fs = require('fs');
 const path = require('path');
 
+const AUTO_NAV_START = '<!-- AUTO-NAV START -->';
+const AUTO_NAV_END = '<!-- AUTO-NAV END -->';
+
 function buildHierarchy(files) {
 	const tree = {};
 	const pageNames = new Set(
 		files
 			.filter(f => f.endsWith('.md'))
 			.map(f => f.slice(0, -3))
-			.filter(name => name !== '_Sidebar' && name !== 'Home')
+			.filter(name => name !== '_Sidebar' && name !== '_Footer' && name !== 'Home')
 	);
 
 	for (const name of pageNames) {
@@ -39,16 +42,16 @@ function buildHierarchy(files) {
 	return tree;
 }
 
-function generateMarkdown(tree, indent = 0, orderList = []) {
-	const lines = [];
-	const indentStr = '  '.repeat(indent);
+function getDisplayNameFromPath(nodePath) {
+	const lastPart = nodePath.split('_').slice(-1)[0];
+	return lastPart.replace(/-/g, ' ');
+}
 
-	// Sort items: use orderList if provided, otherwise prioritize items with children
-	const items = Object.entries(tree).sort((a, b) => {
+function sortTreeItems(tree, orderList) {
+	return Object.entries(tree).sort((a, b) => {
 		const aKey = a[0];
 		const bKey = b[0];
 
-		// If .order exists, use it to order matching entries first.
 		if (orderList.length > 0) {
 			const aIndex = orderList.indexOf(aKey);
 			const bIndex = orderList.indexOf(bKey);
@@ -57,9 +60,85 @@ function generateMarkdown(tree, indent = 0, orderList = []) {
 			if (bIndex !== -1) return 1;
 		}
 
-		// Otherwise, sort purely alphabetically.
 		return aKey.localeCompare(bKey);
 	});
+}
+
+function flattenPagesInDisplayOrder(tree, orderList) {
+	const result = [];
+	const items = sortTreeItems(tree, orderList);
+	for (const [nodePath, node] of items) {
+		if (node.hasPage) {
+			result.push({
+				path: nodePath,
+				displayName: getDisplayNameFromPath(nodePath)
+			});
+		}
+		if (Object.keys(node.children).length > 0) {
+			result.push(...flattenPagesInDisplayOrder(node.children, orderList));
+		}
+	}
+	return result;
+}
+
+function buildAutoNavBlock(prev, next) {
+	const parts = [];
+	if (prev) parts.push(`[← Prev: ${prev.displayName}](${prev.path})`);
+	if (next) parts.push(`[Next: ${next.displayName} →](${next.path})`);
+
+	return [
+		AUTO_NAV_START,
+		'---',
+		parts.join(' | '),
+		AUTO_NAV_END
+	].join('\n');
+}
+
+function stripAutoNavBlock(markdown) {
+	const navRegex = new RegExp(
+		`\\n?${AUTO_NAV_START}[\\s\\S]*?${AUTO_NAV_END}\\n?`,
+		'g'
+	);
+	return markdown.replace(navRegex, '').trimEnd();
+}
+
+function updatePageFooters(wikiDir, orderedPages) {
+	const mdFiles = fs
+		.readdirSync(wikiDir)
+		.filter(f => f.endsWith('.md'))
+		.filter(f => !['_Sidebar.md', '_Footer.md', 'Home.md'].includes(f));
+
+	const byPath = new Map(orderedPages.map(p => [p.path, p]));
+
+	for (const file of mdFiles) {
+		const pagePath = file.slice(0, -3);
+		if (!byPath.has(pagePath)) continue;
+
+		const currentIndex = orderedPages.findIndex(p => p.path === pagePath);
+		const prev = currentIndex > 0 ? orderedPages[currentIndex - 1] : null;
+		const next = currentIndex >= 0 && currentIndex < orderedPages.length - 1 ? orderedPages[currentIndex + 1] : null;
+
+		const filePath = path.join(wikiDir, file);
+		const original = fs.readFileSync(filePath, 'utf-8');
+		const withoutNav = stripAutoNavBlock(original);
+
+		// If there's neither prev nor next (single page), just strip existing nav.
+		const updated = (prev || next)
+			? `${withoutNav}\n\n${buildAutoNavBlock(prev, next)}\n`
+			: `${withoutNav}\n`;
+
+		if (updated !== original) {
+			fs.writeFileSync(filePath, updated, 'utf-8');
+		}
+	}
+}
+
+function generateMarkdown(tree, indent = 0, orderList = []) {
+	const lines = [];
+	const indentStr = '  '.repeat(indent);
+
+	// Sort items: .order if provided, otherwise alphabetical
+	const items = sortTreeItems(tree, orderList);
 
 	for (let index = 0; index < items.length; index++) {
 		const [path, node] = items[index];
@@ -144,11 +223,27 @@ function generateSidebar(wikiDir) {
 	return lines.join('\n');
 }
 
+function parseArgs(argv) {
+	const args = argv.slice(2);
+	const updateFooters = args.includes('--update-footers');
+	const dirArg = args.find(a => !a.startsWith('--'));
+	return { wikiDir: dirArg, updateFooters };
+}
+
 function main() {
-	const wikiDir = process.argv[2] || __dirname;
+	const { wikiDir: argDir, updateFooters } = parseArgs(process.argv);
+	const wikiDir = argDir || __dirname;
 
 	// Generate sidebar
 	const sidebarContent = generateSidebar(wikiDir);
+
+	if (updateFooters) {
+		const files = fs.readdirSync(wikiDir).filter(f => f.endsWith('.md'));
+		const orderList = loadOrderFile(wikiDir);
+		const tree = buildHierarchy(files);
+		const orderedPages = flattenPagesInDisplayOrder(tree, orderList);
+		updatePageFooters(wikiDir, orderedPages);
+	}
 
 	// Write to _Sidebar.md
 	const sidebarFile = path.join(wikiDir, '_Sidebar.md');
