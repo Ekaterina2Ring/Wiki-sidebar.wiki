@@ -2,6 +2,7 @@
   a.sidebar-summary-link { color: inherit; text-decoration: none; }
   a.sidebar-summary-link:visited { color: #1a7f37 !important; }
 </style>
+
 <ul>
   <li><details open>
     <summary><a href="Admin-Guide" class="sidebar-summary-link">Admin Guide</a></summary>
