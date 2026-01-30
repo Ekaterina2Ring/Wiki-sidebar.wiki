@@ -79,25 +79,21 @@ function generateMarkdown(tree, indent = 0, orderList = []) {
 			if (indent === 0) {
 				// Top-level groups: no <li> wrapper at all
 				lines.push(`${indentStr}<details open>`);
-				lines.push(`${indentStr}<summary>${summary}</summary>`);
-				lines.push(`${indentStr}<ul>`);
+				lines.push(`${indentStr}<summary>${summary}</summary><ul>`);
 
 				const childLines = generateMarkdown(node.children, indent + 1, orderList);
 				lines.push(...childLines);
 
-				lines.push(`${indentStr}</ul>`);
-				lines.push(`${indentStr}</details>`);
+				lines.push(`${indentStr}</ul></details>`);
 			} else {
 				// Nested groups: keep inside a list, but hide the bullet dot for the group wrapper
 				lines.push(`${indentStr}<li><details>`);
-				lines.push(`${indentStr}  <summary>${summary}</summary>`);
-				lines.push(`${indentStr}  <ul>`);
+				lines.push(`${indentStr}  <summary>${summary}</summary><ul>`);
 
 				const childLines = generateMarkdown(node.children, indent + 2, orderList);
 				lines.push(...childLines);
 
-				lines.push(`${indentStr}  </ul>`);
-				lines.push(`${indentStr}</details></li>`);
+				lines.push(`${indentStr}  </ul></details></li>`);
 			}
 		} else {
 			if (indent === 0) {
