@@ -1,6 +1,9 @@
 <details open>
 <summary>one</summary><ul>
-  <li><details><summary>3</summary><ul><li><a href="one_3_one">one</a></li></ul></details></li>
+  <li><details>
+    <summary>3</summary><ul>
+      <li><a href="one_3_one">one</a></li>
+    </ul></details></li>
   <li><a href="one_one">one</a></li>
   <li><a href="one_two">two</a></li>
   <li><details>
