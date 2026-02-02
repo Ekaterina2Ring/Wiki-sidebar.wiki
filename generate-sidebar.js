@@ -13,7 +13,7 @@ function buildHierarchy(files) {
 		files
 			.filter(f => f.endsWith('.md'))
 			.map(f => f.slice(0, -3))
-			.filter(name => name !== '_Sidebar' && name !== 'Home')
+			.filter(name => name !== '_Sidebar' && name !== '_Footer' && name !== 'Home')
 	);
 
 	for (const name of pageNames) {
@@ -39,8 +39,6 @@ function buildHierarchy(files) {
 	return tree;
 }
 
-<<<<<<< HEAD
-=======
 function sortTreeItems(tree, orderList) {
 	return Object.entries(tree).sort((a, b) => {
 		const aKey = a[0];
@@ -58,28 +56,12 @@ function sortTreeItems(tree, orderList) {
 	});
 }
 
->>>>>>> 555d46c (deleted footer & backup)
 function generateMarkdown(tree, indent = 0, orderList = []) {
 	const lines = [];
 	const indentStr = '  '.repeat(indent);
 
-	// Sort items: use orderList if provided, otherwise prioritize items with children
-	const items = Object.entries(tree).sort((a, b) => {
-		const aIndex = orderList.indexOf(a[0]);
-		const bIndex = orderList.indexOf(b[0]);
-
-		// If both are in orderList, use the order from the list
-		if (aIndex !== -1 && bIndex !== -1) return aIndex - bIndex;
-		// If only one is in orderList, prioritize it
-		if (aIndex !== -1) return -1;
-		if (bIndex !== -1) return 1;
-
-		// Otherwise, use default sorting: prioritize items with children
-		const aHasChildren = Object.keys(a[1].children).length > 0;
-		const bHasChildren = Object.keys(b[1].children).length > 0;
-		if (aHasChildren !== bHasChildren) return bHasChildren - aHasChildren;
-		return a[0].localeCompare(b[0]);
-	});
+	// Sort items: .order if provided, otherwise alphabetical
+	const items = sortTreeItems(tree, orderList);
 
 	for (let index = 0; index < items.length; index++) {
 		const [path, node] = items[index];
